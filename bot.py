@@ -25,20 +25,7 @@ async def totime(interaction: discord.Interaction):
 
 @tree.command(name="wc", description="MKWorldのコースの中からランダムに一つ選びます")
 async def wc(interaction: discord.Interaction):
-    course_list = [
-        *COURSE_CODES.values(),
-        "SFC マリオサーキット 1",
-        "SFC マリオサーキット 2",
-        "SFC マリオサーキット 3",
-        "SFC おばけぬま 1",
-        "SFC おばけぬま 2",
-        "SFC おばけぬま 3",
-        "SFC チョコレーとう 1",
-        "SFC チョコレーとう 2",
-        "SFC バニラレイク 1",
-        "SFC ノコノコビーチ 1",
-    ]
-    result = random.choice(course_list)
+    result = random.choice(list(COURSE_CODES.values()))
     await interaction.response.send_message(result)
 
 
@@ -838,6 +825,20 @@ import unicodedata
 
 COURSE_CODES = {'MBC': 'マリオブラザーズサーキット', 'CC': 'トロフィーシティ', 'WS': 'シュポポコースター', 'DKS': 'DKうちゅうセンター', 'DD': 'サンサンさばく', 'SGB': 'ヘイホーカーニバル', 'WSr': 'ワリオスタジアム', 'AF': 'キラーシップ', 'DKP': 'DKスノーマウンテン', 'SP': 'ロゼッタてんもんだい', 'SHr': 'アイスビルディング', 'WSs': 'ワリオシップ', 'KTB': 'ノコノコビーチ', 'FO': 'リバーサイドサファリ', 'PS': 'ピーチスタジアム', 'PB': 'ピーチビーチ', 'SSS': 'ソルティータウン', 'DDJ': 'ディノディノジャングル', 'GBR': 'ハテナしんでん', 'CCF': 'プクプクフォールズ', 'DDD': 'ショーニューロード', 'BCi': 'おばけシネマ', 'FH': 'ホネホネツイスター', 'MMM': 'モーモーカントリー', 'CM': 'チョコマウンテン', 'TF': 'キノピオファクトリー', 'BC': 'クッパキャッスル', 'AH': 'どんぐりツリーハウス', 'MC': 'マリオサーキット', 'RR': 'レインボーロード'}
 
+# SNES courses added in Ver. 1.8.0.
+COURSE_CODES.update({
+    "MC1": "SFC マリオサーキット 1",
+    "MC2": "SFC マリオサーキット 2",
+    "MC3": "SFC マリオサーキット 3",
+    "GV1": "SFC おばけぬま 1",
+    "GV2": "SFC おばけぬま 2",
+    "GV3": "SFC おばけぬま 3",
+    "CI1": "SFC チョコレーとう 1",
+    "CI2": "SFC チョコレーとう 2",
+    "VL1": "SFC バニラレイク 1",
+    "KB1": "SFC ノコノコビーチ 1",
+})
+
 # Ver. 1.9.0 courses use the existing course abbreviation followed by 2.
 COURSE_CODES.update({
     "AF2": "キラーシップ 2",
@@ -855,6 +856,8 @@ def course_key(value):
 
 TO_JAPANESE = {course_key(code): name for code, name in COURSE_CODES.items()}
 TO_CODE = {course_key(name): code for code, name in COURSE_CODES.items()}
+TO_CODE.update({course_key(name.removeprefix("SFC ")): code
+                for code, name in COURSE_CODES.items() if name.startswith("SFC ")})
 
 @tree.command(name="cej", description="英語のコース略称を日本語名に変換します")
 @app_commands.describe(course="英語の略称（例：MBC）")
@@ -870,7 +873,11 @@ async def cje(interaction: discord.Interaction, course: str):
 def course_suggestions(values, current):
     query = course_key(current)
     matches = [value for value in values if query in course_key(value)]
-    matches.sort(key=lambda value: not course_key(value).startswith(query))
+    if query:
+        matches.sort(key=lambda value: not course_key(value).startswith(query))
+    else:
+        # Show numbered update courses within the first 25 Discord suggestions.
+        matches.sort(key=lambda value: not value[-1].isdigit())
     return [app_commands.Choice(name=value, value=value) for value in matches[:25]]
 
 
